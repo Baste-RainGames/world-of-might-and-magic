@@ -26,19 +26,12 @@ stru262_TurnBased *pTurnEngine = new stru262_TurnBased;
 
 //----- (00404544) --------------------------------------------------------
 void stru262_TurnBased::SortTurnQueue() {
-    int active_actors;
-    TurnBased_QueueElem *current_top;   // eax@16
-    TurnBased_QueueElem *test_element;  // ecx@18
-    int i, j;
-    ObjectType p_type;
-    unsigned int p_id;
+    int active_actors = this->pQueue.size();
 
-    active_actors = this->pQueue.size();
-    // set non active actors in queue initiative that not allow them to
-    // paticipate
-    for (i = 0; i < this->pQueue.size(); ++i) {
-        p_type = pQueue[i].uPackedID.type();
-        p_id = pQueue[i].uPackedID.id();
+    // set non active actors in queue initiative that not allow them to participate
+    for (int i = 0; i < this->pQueue.size(); ++i) {
+        ObjectType p_type = pQueue[i].uPackedID.type();
+        unsigned int p_id = pQueue[i].uPackedID.id();
 
         if (p_type == OBJECT_Actor) {
             pActors[p_id].attributes |= ACTOR_STAND_IN_QUEUE;  // 0x80
@@ -81,9 +74,8 @@ void stru262_TurnBased::SortTurnQueue() {
         pParty->setActiveCharacterIndex(0);
         flags &= ~TE_PLAYER_TURN;
     }
-    for (i = 0; i < this->pQueue.size(); ++i) {
-        if (pQueue[i].uPackedID.type() ==
-            OBJECT_Character)  // set recovery times
+    for (int i = 0; i < this->pQueue.size(); ++i) {
+        if (pQueue[i].uPackedID.type() == OBJECT_Character)  // set recovery times
             pParty->pCharacters[pQueue[i].uPackedID.id()].timeToRecovery =
                 Duration::fromTicks((double)pQueue[i].actor_initiative / flt_debugrecmod3); // Was * 0.46875, 0.46875 = 1 / 2.133333333333333.
     }
@@ -251,8 +243,7 @@ void stru262_TurnBased::AITurnBasedAction() {
             if (curr_actor->currentActionTime >=
                 curr_actor->currentActionLength) {
                 target_pid = ai_near_actors_targets_pid[i];
-                Actor::GetDirectionInfo(Pid(OBJECT_Actor, i), target_pid, &v6,
-                                        0);
+                Actor::GetDirectionInfo(Pid(OBJECT_Actor, i), target_pid, &v6,                                        0);
                 v15 = v6;
                 v14 = v15;
                 if (curr_actor->aiState == Dying) {
