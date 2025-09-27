@@ -255,19 +255,18 @@ void Party::switchToNextActiveCharacter() {
         }
     }
 
-    int v12{};
-    unsigned v8{};
+    int fastestCharacter{};
+    int maxSpeed{};
     for (int i = 0; i < this->pCharacters.size(); i++) {
         if (this->pCharacters[i].CanAct() &&
             !this->pCharacters[i].timeToRecovery) {
-            if (v12 == 0 || this->pCharacters[i]._statBonuses[ATTRIBUTE_SPEED] > v8) {
-                v8 = this->pCharacters[i]._statBonuses[ATTRIBUTE_SPEED];
-                v12 = i + 1;
+            if (fastestCharacter == 0 || this->pCharacters[i]._statBonuses[ATTRIBUTE_SPEED] > maxSpeed) {
+                maxSpeed = this->pCharacters[i]._statBonuses[ATTRIBUTE_SPEED];
+                fastestCharacter = i + 1;
             }
         }
     }
-    _activeCharacter = v12;
-    return;
+    _activeCharacter = fastestCharacter;
 }
 
 bool Party::hasItem(ItemId uItemID) {
