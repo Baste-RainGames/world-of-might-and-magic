@@ -16,7 +16,6 @@
 #include "Engine/Random/Random.h"
 
 #include "Engine/Tables/FactionTable.h"
-#include "Engine/Tables/IconFrameTable.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
