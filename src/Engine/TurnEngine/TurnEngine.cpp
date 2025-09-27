@@ -318,13 +318,20 @@ void stru262_TurnBased::StartTurn() {
     pending_actions = 0;
     // add player to queue if he can act
     for (player_num = 0; player_num < 4; ++player_num) {
+        if (!pParty->pCharacters[player_num].CanAct())
+            continue;
+
+        bool alreadyInQueue = false;
         for (j = 0; j < this->pQueue.size(); ++j) {
-            if (pQueue[j].uPackedID.type() == OBJECT_Character) {
-                if (pParty->pCharacters[pQueue[j].uPackedID.id()].CanAct() && (player_num == pQueue[j].uPackedID.id()))
+            if (pQueue[j].uPackedID.type() == OBJECT_Character)
+                if (pQueue[j].uPackedID.id() == player_num)
+                {
+                    alreadyInQueue = true;
                     break;
-            }
+                }
         }
-        if (j == this->pQueue.size()) {
+
+        if (!alreadyInQueue) {
             TurnBased_QueueElem &element = this->pQueue.emplace_back();
             element.uPackedID = Pid(OBJECT_Character, player_num);
             element.actor_initiative = 100;
