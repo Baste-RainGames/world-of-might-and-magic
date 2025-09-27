@@ -55,26 +55,22 @@ void stru262_TurnBased::SortTurnQueue() {
             }
         }
     }
-    // sort
-    for (i = 0; i + 1 < this->pQueue.size(); ++i) {
-        current_top = &pQueue[i];
-        for (j = i + 1; j < this->pQueue.size(); ++j) {
-            test_element = &pQueue[j];
-            if (test_element->actor_initiative <
-                    current_top
-                        ->actor_initiative ||  // if less initiative -> top
-                ((test_element->actor_initiative ==
-                  current_top->actor_initiative) &&
-                 (((test_element->uPackedID.type() == OBJECT_Character) &&
-                   (current_top->uPackedID.type() ==
-                    OBJECT_Actor)) ||  // player preferable
-                  ((test_element->uPackedID.type() ==
-                    current_top->uPackedID.type()) &&
-                   (test_element->uPackedID.id() < current_top->uPackedID.id()))))) {  // less id preferable
-                std::swap(*current_top, *test_element);
-            }
-        }
-    }
+
+    std::ranges::sort(this->pQueue, [](const TurnBased_QueueElem& a, const TurnBased_QueueElem& b) {
+        if (a.actor_initiative < b.actor_initiative)
+            return true;
+        if (a.actor_initiative > b.actor_initiative)
+            return false;
+
+        const bool aIsPlayer = a.uPackedID.type() == OBJECT_Character;
+        const bool bIsPlayer = b.uPackedID.type() == OBJECT_Character;
+
+        if (aIsPlayer != bIsPlayer)
+            return aIsPlayer;
+
+        return a.uPackedID.id() < b.uPackedID.id();
+    });
+
     this->pQueue.resize(active_actors);
     if (pQueue.empty())
         return; // All characters are dead & no monsters around.
