@@ -38,7 +38,7 @@ struct stru262_TurnBased {
     void StartTurn();
     void NextTurn();
     bool StepTurnQueue();
-    void _406457(int a2);
+    void _406457();
     void SetAIRecoveryTimes();
     void _4065B0();
     void AIAttacks(unsigned int queue_index);

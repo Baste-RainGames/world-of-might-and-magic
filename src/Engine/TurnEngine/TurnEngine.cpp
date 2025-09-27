@@ -96,7 +96,7 @@ void stru262_TurnBased::SortTurnQueue() {
 //----- (0040471C) --------------------------------------------------------
 void stru262_TurnBased::ApplyPlayerAction() {
     if (pParty->bTurnBasedModeOn) {
-        if (pTurnEngine->turn_stage == TE_ATTACK) _406457(0);
+        if (pTurnEngine->turn_stage == TE_ATTACK) _406457();
     }
 }
 
@@ -475,12 +475,12 @@ bool stru262_TurnBased::StepTurnQueue() {
 }
 
 //----- (00406457) --------------------------------------------------------
-void stru262_TurnBased::_406457(int a2) {
+void stru262_TurnBased::_406457() {
     signed int v4;  // ecx@2
     Duration v6;  // eax@2
     int i;
-    if (pQueue[a2].uPackedID.type() == OBJECT_Character) {
-        v4 = pQueue[a2].uPackedID.id();
+    if (pQueue[0].uPackedID.type() == OBJECT_Character) {
+        v4 = pQueue[0].uPackedID.id();
         if (pParty->pTurnBasedCharacterRecoveryTimes[v4]) {
             v6 = pParty->pTurnBasedCharacterRecoveryTimes[v4];
             pParty->pTurnBasedCharacterRecoveryTimes[v4] = 0_ticks;
@@ -491,11 +491,11 @@ void stru262_TurnBased::_406457(int a2) {
     } else {
         v6 =
             pMonsterStats
-            ->infos[pActors[pQueue[a2].uPackedID.id()].monsterInfo.id]
+            ->infos[pActors[pQueue[0].uPackedID.id()].monsterInfo.id]
             .recoveryTime;
     }
 
-    pQueue[a2].actor_initiative = v6.ticks();
+    pQueue[0].actor_initiative = v6.ticks();
     SortTurnQueue();
     if (pQueue[0].uPackedID.type() == OBJECT_Character)
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id() + 1);
