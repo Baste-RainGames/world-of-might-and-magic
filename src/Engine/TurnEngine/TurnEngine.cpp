@@ -102,15 +102,7 @@ void stru262_TurnBased::ApplyPlayerAction() {
 
 //----- (004059DB) --------------------------------------------------------
 void stru262_TurnBased::Start() {
-    int v17;          // edx@22
-    AIDirection v30;  // [sp+Ch] [bp-68h]@10
-    AIDirection v31;  // [sp+28h] [bp-4Ch]@10
-    AIDirection a3;   // [sp+44h] [bp-30h]@10
-    int activ_players[4] {};
-    int players_recovery_time[4] {};
-    int a_players_count;
-    int i, j;
-    int temp;
+    int active_players[4] {};
 
     pTurnEngine->flags &= ~TE_HAVE_PENDING_ACTIONS;
     pEventTimer->setTurnBased(true);
@@ -138,11 +130,12 @@ void stru262_TurnBased::Start() {
             if (pActors[ai_near_actors_ids[i]].ActorNearby()) {
                 pActors[ai_near_actors_ids[i]].attributes |=
                     ACTOR_STAND_IN_QUEUE;  // 0x80
+
+                AIDirection toTarget;
                 Actor::GetDirectionInfo(
                     Pid(OBJECT_Actor, ai_near_actors_ids[i]),
-                    ai_near_actors_targets_pid[ai_near_actors_ids[i]], &v31, 0);
-                v30 = v31;
-                Actor::AI_StandOrBored(ai_near_actors_ids[i], Pid::character(0), 32_ticks, &v30);
+                    ai_near_actors_targets_pid[ai_near_actors_ids[i]], &toTarget, 0);
+                Actor::AI_StandOrBored(ai_near_actors_ids[i], Pid::character(0), 32_ticks, &toTarget);
 
                 TurnBased_QueueElem &element = this->pQueue.emplace_back();
                 element.uPackedID = Pid(OBJECT_Actor, ai_near_actors_ids[i]);
@@ -152,48 +145,51 @@ void stru262_TurnBased::Start() {
         }
     }
 
-    a_players_count = 0;
+    int a_players_count = 0;
     for (int k = 0; k < this->pQueue.size(); ++k) {
         // set initial initiative for turn actors
         if (this->pQueue[k].uPackedID.type() == OBJECT_Character) {
             if (pParty->pCharacters[this->pQueue[k].uPackedID.id()].timeToRecovery) {
                 this->pQueue[k].actor_initiative = (int)((double)pParty->pCharacters[this->pQueue[k].uPackedID.id()].timeToRecovery.ticks() * 0.46875);
             } else {
-                activ_players[a_players_count] = k;
+                active_players[a_players_count] = k;
                 ++a_players_count;
             }
         } else if (this->pQueue[k].uPackedID.type() == OBJECT_Actor) {
-            v17 = grng->random(99);
-            if (v17 < 33)
+            int rand = grng->random(99);
+            if (rand < 33)
                 this->pQueue[k].actor_initiative = 1;
             else
-                this->pQueue[k].actor_initiative = (v17 >= 66) ? 5 : 3;
-        } else {  // fot non player and actor
+                this->pQueue[k].actor_initiative = (rand >= 66) ? 5 : 3;
+        } else {  // for non player and actor
             this->pQueue[k].actor_initiative = 666;
         }
         this->pQueue[k].actor_initiative += 16;
     }
 
     if (a_players_count > 0) {
+        int j;
+        int i;
+        int players_recovery_time[4] {};
+
         for (i = 0; i < a_players_count; ++i)
             players_recovery_time[i] =
-                pParty->pCharacters[this->pQueue[activ_players[i]].uPackedID.id()].GetAttackRecoveryTime(false).ticks();
+                pParty->pCharacters[this->pQueue[active_players[i]].uPackedID.id()].GetAttackRecoveryTime(false).ticks();
         // sort players by recovery time
         for (i = 0; i < a_players_count - 1; ++i) {
             for (j = i + 1; j < a_players_count; ++j) {
-                if (players_recovery_time[j] <
-                    players_recovery_time[i]) {  // swap values
-                    temp = players_recovery_time[i];
+                if (players_recovery_time[j] < players_recovery_time[i]) {  // swap values
+                    int temp = players_recovery_time[i];
                     players_recovery_time[i] = players_recovery_time[j];
                     players_recovery_time[j] = temp;
-                    temp = activ_players[i];
-                    activ_players[i] = activ_players[j];
-                    activ_players[j] = temp;
+                    temp = active_players[i];
+                    active_players[i] = active_players[j];
+                    active_players[j] = temp;
                 }
             }
         }
         for (i = 0; i < a_players_count; ++i)
-            this->pQueue[activ_players[i]].actor_initiative = i + 2;
+            this->pQueue[active_players[i]].actor_initiative = i + 2;
     }
     this->SortTurnQueue();
 }
