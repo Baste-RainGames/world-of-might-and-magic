@@ -29,7 +29,7 @@ void stru262_TurnBased::SortTurnQueue() {
     int active_actors = this->pQueue.size();
 
     // set non active actors in queue initiative that not allow them to participate
-    for (int i = 0; i < this->pQueue.size(); ++i) {
+    for (unsigned i = 0; i < this->pQueue.size(); ++i) {
         ObjectType p_type = pQueue[i].uPackedID.type();
         unsigned int p_id = pQueue[i].uPackedID.id();
 
@@ -74,7 +74,7 @@ void stru262_TurnBased::SortTurnQueue() {
         pParty->setActiveCharacterIndex(0);
         flags &= ~TE_PLAYER_TURN;
     }
-    for (int i = 0; i < this->pQueue.size(); ++i) {
+    for (unsigned i = 0; i < this->pQueue.size(); ++i) {
         if (pQueue[i].uPackedID.type() == OBJECT_Character)  // set recovery times
             pParty->pCharacters[pQueue[i].uPackedID.id()].timeToRecovery =
                 Duration::fromTicks((double)pQueue[i].actor_initiative / flt_debugrecmod3); // Was * 0.46875, 0.46875 = 1 / 2.133333333333333.
@@ -112,7 +112,7 @@ void stru262_TurnBased::Start() {
     }
 
     for (int i = 0; i < ai_arrays_size; ++i) {
-        if (ai_near_actors_ids[i] == 10) continue;
+        if (ai_near_actors_ids[i] == 10) continue; // TODO(Baste) what does 10 mean? Replace with named variable
         if (pActors[ai_near_actors_ids[i]].CanAct()) {
             if (pActors[ai_near_actors_ids[i]].ActorNearby()) {
                 pActors[ai_near_actors_ids[i]].attributes |=
@@ -133,7 +133,7 @@ void stru262_TurnBased::Start() {
     }
 
     int a_players_count = 0;
-    for (int k = 0; k < this->pQueue.size(); ++k) {
+    for (unsigned k = 0; k < this->pQueue.size(); ++k) {
         // set initial initiative for turn actors
         if (this->pQueue[k].uPackedID.type() == OBJECT_Character) {
             if (pParty->pCharacters[this->pQueue[k].uPackedID.id()].timeToRecovery) {
@@ -155,16 +155,14 @@ void stru262_TurnBased::Start() {
     }
 
     if (a_players_count > 0) {
-        int j;
-        int i;
         int players_recovery_time[4] {};
 
-        for (i = 0; i < a_players_count; ++i)
+        for (unsigned i = 0; i < a_players_count; ++i)
             players_recovery_time[i] =
                 pParty->pCharacters[this->pQueue[active_players[i]].uPackedID.id()].GetAttackRecoveryTime(false).ticks();
         // sort players by recovery time
-        for (i = 0; i < a_players_count - 1; ++i) {
-            for (j = i + 1; j < a_players_count; ++j) {
+        for (unsigned i = 0; i < a_players_count - 1; ++i) {
+            for (unsigned j = i + 1; j < a_players_count; ++j) {
                 if (players_recovery_time[j] < players_recovery_time[i]) {  // swap values
                     int temp = players_recovery_time[i];
                     players_recovery_time[i] = players_recovery_time[j];
@@ -175,7 +173,7 @@ void stru262_TurnBased::Start() {
                 }
             }
         }
-        for (i = 0; i < a_players_count; ++i)
+        for (unsigned i = 0; i < a_players_count; ++i)
             this->pQueue[active_players[i]].actor_initiative = i + 2;
     }
     this->SortTurnQueue();
@@ -183,12 +181,8 @@ void stru262_TurnBased::Start() {
 
 //----- (00405CFF) --------------------------------------------------------
 void stru262_TurnBased::End(bool bPlaySound) {
-    ObjectType objType;  // eax@13
-    int objID;           // esi@13
-    int i;
-
     this->turn_stage = TE_NONE;
-    for (i = 0; i < this->pQueue.size(); ++i) {
+    for (unsigned i = 0; i < this->pQueue.size(); ++i) {
         if (pQueue[i].uPackedID.type() == OBJECT_Actor)
             pActors[pQueue[i].uPackedID.id()].ResetQueue();
     }
@@ -198,15 +192,15 @@ void stru262_TurnBased::End(bool bPlaySound) {
             pSpriteObjects[i].uAttributes &= ~SPRITE_HALT_TURN_BASED;
     }
 
-    for (i = 0; i < this->pQueue.size(); ++i) {
-        objType = (ObjectType)pQueue[i].uPackedID.type();
-        objID = pQueue[i].uPackedID.id();
+    for (unsigned i = 0; i < this->pQueue.size(); ++i) {
+        ObjectType objType = pQueue[i].uPackedID.type();
+        int objID = pQueue[i].uPackedID.id();
         if (objType == OBJECT_Character)
             pParty->pCharacters[objID].timeToRecovery = Duration::fromTicks((double)pQueue[i].actor_initiative * flt_debugrecmod3);
         else if (objType == OBJECT_Actor)
             pActors[objID].monsterInfo.recoveryTime = Duration::fromTicks((double)pQueue[i].actor_initiative * flt_debugrecmod3);
     }
-    if (bPlaySound != 0)
+    if (bPlaySound)
         pAudioPlayer->playUISound(SOUND_EndTurnBasedMode);
     pTurnEngine->flags &= ~TE_HAVE_PENDING_ACTIONS;
     pEventTimer->setTurnBased(false);
@@ -217,16 +211,8 @@ void stru262_TurnBased::End(bool bPlaySound) {
 
 //----- (00405E14) --------------------------------------------------------
 void stru262_TurnBased::AITurnBasedAction() {
-    AIDirection v6;     // esi@21
-    AIDirection a3;     // [sp+4h] [bp-68h]@21
-    AIDirection v14;    // [sp+20h] [bp-4Ch]@21
-    AIDirection v15;    // [sp+3Ch] [bp-30h]@21
-    Actor *curr_actor;  // [sp+58h] [bp-14h]@2
-    Pid target_pid;     // [sp+5Ch] [bp-10h]@6
-    int j;
-
     for (unsigned i = 0; i < pActors.size(); ++i) {
-        curr_actor = &pActors[i];
+        Actor* curr_actor = &pActors[i];
 
         for (ActorBuff j : pActors[i].buffs.indices())
             pActors[i].buffs[j].IsBuffExpiredToTime(pParty->GetPlayingTime());
@@ -240,20 +226,17 @@ void stru262_TurnBased::AITurnBasedAction() {
             !curr_actor->buffs[ACTOR_BUFF_STONED].Expired() &&
             !curr_actor->buffs[ACTOR_BUFF_PARALYZED].Expired()) {
             curr_actor->currentActionTime += pMiscTimer->dt();
-            if (curr_actor->currentActionTime >=
-                curr_actor->currentActionLength) {
-                target_pid = ai_near_actors_targets_pid[i];
-                Actor::GetDirectionInfo(Pid(OBJECT_Actor, i), target_pid, &v6,                                        0);
-                v15 = v6;
-                v14 = v15;
+            if (curr_actor->currentActionTime >= curr_actor->currentActionLength) {
+                Pid target_pid = ai_near_actors_targets_pid[i];
+                AIDirection direction;
+                Actor::GetDirectionInfo(Pid(OBJECT_Actor, i), target_pid, &direction, 0);
                 if (curr_actor->aiState == Dying) {
                     curr_actor->currentActionTime = 0_ticks;
                     curr_actor->currentActionLength = 0_ticks;
                     curr_actor->aiState = Dead;
                     curr_actor->UpdateAnimation();
-                } else if ((curr_actor->aiState > Removed) &&
-                           (curr_actor->aiState < Disabled)) {
-                    Actor::AI_StandOrBored(i, target_pid, 32_ticks, &v14);
+                } else if (curr_actor->aiState > Removed && curr_actor->aiState < Disabled) {
+                    Actor::AI_StandOrBored(i, target_pid, 32_ticks, &direction);
                 }
             }
         }
@@ -353,7 +336,6 @@ void stru262_TurnBased::StartTurn() {
 
 //----- (004061CA) --------------------------------------------------------
 void stru262_TurnBased::NextTurn() {
-    int v13;         // [sp+10h] [bp-4h]@7
     int monster_id;  // eax@5
 
     SortTurnQueue();
@@ -369,7 +351,9 @@ void stru262_TurnBased::NextTurn() {
     pTurnEngine->flags &= ~TE_HAVE_PENDING_ACTIONS;
     if (pQueue[0].actor_initiative <= 0) return;
 
-    v13 = 0;
+    // @TODO(Baste) "all monsters done" perhaps? It's set if we find a monster
+    // in the sorted list below that has an action that's not ready yet
+    bool someFlagIdk; 
     for (int i = 0; i < this->pQueue.size(); ++i) {
         if (pQueue[i].uPackedID.type() == OBJECT_Actor) {
             monster_id = pQueue[i].uPackedID.id();
@@ -384,7 +368,7 @@ void stru262_TurnBased::NextTurn() {
                 pActors[monster_id].currentActionTime += pEventTimer->dt();
                 if (pActors[monster_id].currentActionTime <
                     pActors[monster_id].currentActionLength) {
-                    v13 = 1;
+                    someFlagIdk = true;
                 } else if (pActors[monster_id].aiState == Dying) {  // Dying
                     pActors[monster_id].aiState = Dead;
                     pActors[monster_id].currentActionTime = 0_ticks;
@@ -399,7 +383,7 @@ void stru262_TurnBased::NextTurn() {
             }
         }
     }
-    if (v13 != 0) {
+    if (someFlagIdk) {
         flags |= TE_FLAG_1;
         return;
     }
@@ -430,25 +414,22 @@ void stru262_TurnBased::NextTurn() {
 
 //----- (004063A1) --------------------------------------------------------
 bool stru262_TurnBased::StepTurnQueue() {
-    AIState v9;  // dx@12
-    int j;
-
     SortTurnQueue();
     if (pQueue[0].actor_initiative != 0) {
         if (pQueue[0].uPackedID.type() == OBJECT_Character) {
             do {
-                for (j = 0; j < this->pQueue.size(); ++j)
+                for (unsigned j = 0; j < this->pQueue.size(); ++j)
                     --pQueue[j].actor_initiative;
                 --turn_initiative;
                 if (turn_initiative == 0) return true;
             } while (pQueue[0].actor_initiative != 0);
         } else {
             if (pQueue[0].actor_initiative > 0) {
-                v9 = pActors[pQueue[0].uPackedID.id()].aiState;
-                if (!(v9 == Dying || v9 == Dead || v9 == Disabled ||
-                      v9 == Removed)) {
+                AIState aiState = pActors[pQueue[0].uPackedID.id()].aiState;
+                if (!(aiState == Dying || aiState == Dead || aiState == Disabled ||
+                      aiState == Removed)) {
                     do {
-                        for (j = 0; j < this->pQueue.size(); ++j) {
+                        for (unsigned j = 0; j < this->pQueue.size(); ++j) {
                             --pQueue[j].actor_initiative;
                             if (pQueue[j].actor_initiative == 0)
                                 pQueue[j].uActionLength = 0_ticks;
@@ -465,33 +446,30 @@ bool stru262_TurnBased::StepTurnQueue() {
 
 //----- (00406457) --------------------------------------------------------
 void stru262_TurnBased::_406457() {
-    signed int v4;  // ecx@2
-    Duration v6;  // eax@2
-    int i;
+    Duration recovery;  // eax@2
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
-        v4 = pQueue[0].uPackedID.id();
-        if (pParty->pTurnBasedCharacterRecoveryTimes[v4]) {
-            v6 = pParty->pTurnBasedCharacterRecoveryTimes[v4];
-            pParty->pTurnBasedCharacterRecoveryTimes[v4] = 0_ticks;
+        signed int characterID = pQueue[0].uPackedID.id();
+        if (pParty->pTurnBasedCharacterRecoveryTimes[characterID]) {
+            recovery = pParty->pTurnBasedCharacterRecoveryTimes[characterID];
+            pParty->pTurnBasedCharacterRecoveryTimes[characterID] = 0_ticks;
         } else {
-            v6 = pParty->pCharacters[v4].GetAttackRecoveryTime(false);
+            recovery = pParty->pCharacters[characterID].GetAttackRecoveryTime(false);
         }
-        if (v6 < 30_ticks) v6 = 30_ticks;
+        if (recovery < 30_ticks) recovery = 30_ticks;
     } else {
-        v6 =
-            pMonsterStats
-            ->infos[pActors[pQueue[0].uPackedID.id()].monsterInfo.id]
-            .recoveryTime;
+        recovery = pMonsterStats
+             ->infos[pActors[pQueue[0].uPackedID.id()].monsterInfo.id]
+             .recoveryTime;
     }
 
-    pQueue[0].actor_initiative = v6.ticks();
+    pQueue[0].actor_initiative = recovery.ticks();
     SortTurnQueue();
     if (pQueue[0].uPackedID.type() == OBJECT_Character)
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id() + 1);
     else
         pParty->setActiveCharacterIndex(0);
     while ((pQueue[0].actor_initiative > 0) && (turn_initiative > 0)) {
-        for (i = 0; i < this->pQueue.size(); ++i) {
+        for (unsigned i = 0; i < this->pQueue.size(); ++i) {
             --pQueue[i].actor_initiative;
             if (pQueue[i].actor_initiative == 0) pQueue[i].uActionLength = 0_ticks;
         }
